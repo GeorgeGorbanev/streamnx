@@ -234,16 +234,15 @@ func (c *Client) getAPI(ctx context.Context, path string, query url.Values) ([]b
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		er := struct {
+		apiError := struct {
 			Error struct {
-				Status  int    `json:"status"`
 				Message string `json:"message"`
 			} `json:"error"`
 		}{}
-		if err := json.Unmarshal(body, &er); err != nil {
-			return nil, fmt.Errorf("failed to load error response")
+		if err := json.Unmarshal(body, &apiError); err != nil {
+			return nil, fmt.Errorf("unexpected api response: %d: failed to decode: %w", resp.StatusCode, err)
 		}
-		return nil, fmt.Errorf("unexpected api response: %d %s", er.Error.Status, er.Error.Message)
+		return nil, fmt.Errorf("unexpected api response: %d %s", resp.StatusCode, apiError.Error.Message)
 	}
 
 	return body, nil

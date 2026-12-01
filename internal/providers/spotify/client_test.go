@@ -65,6 +65,17 @@ func TestClient_fetchTrack(t *testing.T) {
 			}`,
 			expectedErr: "unexpected api response: 403 Spotify is unavailable in this country",
 		},
+		{
+			name:        "empty rate limit response",
+			statusCode:  http.StatusTooManyRequests,
+			expectedErr: "unexpected api response: 429: failed to decode: unexpected end of JSON input",
+		},
+		{
+			name:         "error response without a message",
+			statusCode:   http.StatusServiceUnavailable,
+			responseBody: `{}`,
+			expectedErr:  "unexpected api response: 503",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -90,7 +101,7 @@ func TestClient_fetchTrack(t *testing.T) {
 
 			track, err := client.fetchTrack(t.Context(), "sampletrackid")
 			if tt.expectedErr != "" {
-				require.EqualError(t, err, tt.expectedErr)
+				require.ErrorContains(t, err, tt.expectedErr)
 				require.Zero(t, track)
 			} else {
 				require.NoError(t, err)

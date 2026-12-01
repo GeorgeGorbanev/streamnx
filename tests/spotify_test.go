@@ -79,6 +79,24 @@ func TestSpotifyCatalogFetchTrackNotFound(t *testing.T) {
 	require.ErrorIs(t, err, streamnx.ErrNotFound)
 }
 
+func TestSpotifyCatalogFetchTrackGatewayError(t *testing.T) {
+	server := newSpotifyFixtureServer(t, fixtures.Route{
+		Method:  http.MethodGet,
+		Path:    "/v1/tracks/" + spotifyTrackID,
+		Status:  http.StatusBadGateway,
+		Fixture: "spotify_fetch_track_502.html",
+		Headers: map[string]string{"Content-Type": "text/html"},
+	})
+	defer server.Close()
+
+	catalog := newSpotifyCatalog(t, server.URL)
+	got, err := catalog.FetchTrack(t.Context(), streamnx.Spotify, spotifyTrackID)
+
+	require.Zero(t, got)
+	require.ErrorContains(t, err, "failed to get track from spotify: unexpected api response: 502")
+	require.NotErrorIs(t, err, streamnx.ErrNotFound)
+}
+
 func TestSpotifyCatalogFetchAlbum(t *testing.T) {
 	server := newSpotifyFixtureServer(t, fixtures.Route{
 		Method:  http.MethodGet,
